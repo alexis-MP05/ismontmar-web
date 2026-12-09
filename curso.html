@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- VISTA PREVIA: que Google no la indexe. Se quita al publicar en ismontmar.cl -->
+<meta name="robots" content="noindex, nofollow">
+<title>Trabajo Seguro en Altura · Ismontmar Capacitaciones</title>
+<meta name="description" content="Cursos de prevención de riesgos en línea para el rubro industrial, forestal y de construcción. Certificado con folio verificable.">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+<div class="aviso">Vista previa en construcción · Precios y textos de ejemplo hasta recibir el material de Ismontmar</div>
+
+<!-- ================= CABECERA ================= -->
+<header>
+  <nav class="nav" id="nav">
+    <a href="index.html" class="logo">
+      <!-- LOGO: cuando llegue, reemplazar estas dos lineas por
+           <img src="img/logo.png" alt="Ismontmar Capacitaciones"> -->
+      <span class="mono">IM</span>
+      <span class="txt"><b>ISMONTMAR</b><span>CAPACITACIONES</span></span>
+    </a>
+    <button class="menu-btn" id="menu-btn" aria-label="Abrir menú" aria-expanded="false">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <ul>
+      <li><a href="index.html#cursos">Cursos</a></li>
+      <li><a href="index.html#como">Cómo funciona</a></li>
+      <li><a href="index.html#verificar">Verificar certificado</a></li>
+      <li><a href="index.html#empresas">Empresas</a></li>
+    </ul>
+    <div class="acceso">
+      <a href="#" class="btn linea" title="Próximamente">Acceso empresas</a>
+      <a href="#" class="btn" title="Próximamente">Ingresar</a>
+    </div>
+  </nav>
+</header>
+
+<!-- ================= FICHA DEL CURSO (plantilla: una por curso) ================= -->
+<div class="ficha-top">
+  <div class="wrap">
+    <p class="migas"><a href="index.html#cursos">Cursos</a> / Trabajo Seguro en Altura</p>
+    <h1>Trabajo Seguro en Altura</h1>
+    <div class="meta"><span>◷ 16 horas</span><span>Teórico-práctico</span><span>Certificado con folio verificable</span></div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap ficha">
+    <div>
+      <h2>De qué trata</h2>
+      <p class="intro">Normativa vigente, sistemas de detención de caídas, inspección de arnés y procedimientos de rescate para trabajos sobre 1,8 metros.</p>
+
+      <h2>Contenidos</h2>
+      <ul class="temario">
+        <li><b>01</b> Marco legal y normativa de trabajo en altura</li>
+        <li><b>02</b> Sistemas de detención de caídas y puntos de anclaje</li>
+        <li><b>03</b> Inspección y uso correcto del arnés</li>
+        <li><b>04</b> Procedimientos de rescate</li>
+        <li><b>05</b> Evaluación final</li>
+      </ul>
+
+      <h2>Evaluación y certificado</h2>
+      <p class="intro">Prueba de alternativas en línea que se corrige sola. Al aprobar, el certificado se genera de inmediato con un folio único que tu empresa puede verificar en esta página.</p>
+
+      <p class="pendiente">Contenido de ejemplo. Se reemplaza con la información de la planilla de cursos de Ismontmar.</p>
+    </div>
+
+    <aside class="compra">
+      <div class="precio">$45.000</div>
+      <small style="color:var(--gris);font-weight:600">Por persona</small>
+      <ul>
+        <li>Material de estudio descargable</li>
+        <li>Evaluación en línea</li>
+        <li>Certificado digital al aprobar</li>
+        <li>Acceso desde celular o computador</li>
+      </ul>
+      <button class="btn ancho" type="button" disabled title="El pago se conecta en la etapa de plataforma">Comprar curso</button>
+      <a href="index.html#empresas" class="btn linea ancho" style="margin-top:.6rem">Cotizar para mi empresa</a>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= PIE ================= -->
+<footer>
+  <div class="foot-grid">
+    <div>
+      <a href="index.html" class="logo"><span class="mono">IM</span><span class="txt"><b>ISMONTMAR</b><span>CAPACITACIONES</span></span></a>
+      <p class="desc">Capacitación en prevención de riesgos para los rubros industrial, forestal y de construcción.</p>
+    </div>
+    <div><h5>Cursos</h5><ul>
+      <li><a href="curso.html">Trabajo Seguro en Altura</a></li>
+      <li><a href="curso.html">Uso y Manejo de Extintores</a></li>
+      <li><a href="curso.html">Primeros Auxilios y RCP</a></li>
+      <li><a href="curso.html">Examen Aversión al Riesgo</a></li>
+    </ul></div>
+    <div><h5>Contacto</h5><ul>
+      <li><a href="mailto:ismontmarspa@gmail.com">ismontmarspa@gmail.com</a></li>
+      <li><a href="https://wa.me/56945780474">+56 9 4578 0474</a></li>
+      <li><a href="https://instagram.com/ismontmar">@ismontmar</a></li>
+      <li>Villa Mininco, La Araucanía</li>
+    </ul></div>
+  </div>
+  <div class="foot-bajo"><span>© 2026 Ismontmar Capacitaciones SpA</span><span>Sitio por SpecStudio</span></div>
+</footer>
+
+<script>
+  var nav = document.getElementById('nav'), b = document.getElementById('menu-btn');
+  b.addEventListener('click', function () {
+    var abierto = nav.classList.toggle('abierto');
+    b.setAttribute('aria-expanded', abierto);
+  });
+  nav.querySelectorAll('ul a').forEach(function (a) {
+    a.addEventListener('click', function () { nav.classList.remove('abierto'); b.setAttribute('aria-expanded', false); });
+  });
+</script>
+</body>
+</html>
