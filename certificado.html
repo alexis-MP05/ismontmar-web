@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Certificado · Ismontmar Capacitaciones</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="fondo-crema">
+<main>
+  <div class="contenido"><div class="wrap" id="vista"></div></div>
+</main>
+<script src="js/datos.js"></script>
+<script src="js/app.js"></script>
+<script>
+  var r = buscarFolio(param('folio')), v = $('#vista');
+  if (!r) {
+    v.innerHTML = '<div class="caja vacio">No encontramos el certificado <b>' + esc(param('folio')) + '</b>.</div>';
+  } else if (r.tipo !== 'Digital') {
+    v.innerHTML = '<div class="caja" style="max-width:560px;margin:0 auto"><h3>Certificado en papel</h3><p class="sub">Emitido antes de la plataforma. El original lo tiene el trabajador; aquí queda el registro verificable.</p>' +
+      '<div class="fila"><span>Folio</span><span>' + r.folio + '</span></div><div class="fila"><span>Participante</span><span>' + esc(r.nombre) + '</span></div>' +
+      '<div class="fila"><span>RUT</span><span>' + r.rut + '</span></div><div class="fila"><span>Curso</span><span>' + esc(r.curso) + '</span></div><div class="fila"><span>Fecha</span><span>' + r.fecha + '</span></div></div>';
+  } else {
+    document.title = 'Certificado ' + r.folio + ' · Ismontmar';
+    var url = location.href.replace(/certificado\.html.*/, 'verificar.html?folio=' + r.folio);
+    v.innerHTML =
+      '<div class="acciones"><button class="btn" onclick="window.print()">Descargar PDF / imprimir</button>' +
+      '<a class="btn linea" href="verificar.html?folio=' + r.folio + '">Ver verificación pública</a>' +
+      '<a class="btn linea" href="javascript:history.back()">Volver</a></div>' +
+      '<div class="dip-wrap"><div class="diploma">' +
+        '<div class="dip-top"><img src="img/logo.png" alt="Ismontmar Capacitaciones"><div class="dip-folio">Folio<b>' + r.folio + '</b></div></div>' +
+        '<div class="dip-tit"><div class="pre">Ismontmar Capacitaciones SpA certifica que</div></div>' +
+        '<div class="dip-cuerpo"><span class="dip-nombre">' + esc(r.nombre) + '</span><span class="dip-rut">RUT ' + esc(r.rut) + '</span>' +
+          'aprobó satisfactoriamente el curso<span class="dip-curso">' + esc(r.curso) + '</span></div>' +
+        '<div class="dip-datos"><div><div class="k">Duración</div><div class="v">' + r.horas + ' horas</div></div>' +
+          '<div><div class="k">Calificación</div><div class="v">' + nota(r.nota) + '</div></div>' +
+          '<div><div class="k">Fecha</div><div class="v">' + r.fecha + '</div></div></div>' +
+        '<div class="dip-firmas"><div class="fma"><div class="firma">Firma relator</div><div class="linea"><div class="nom">Relator del curso</div><div class="rol">Relator</div></div></div>' +
+          '<div class="fma"><div class="firma">Firma gerencia</div><div class="linea"><div class="nom">Ismontmar Capacitaciones SpA</div><div class="rol">Gerencia</div></div></div></div>' +
+        '<div class="dip-pie">Organismo de capacitación que cumple la norma NCh 2728:2015 · Villa Mininco, La Araucanía<br>' +
+          'Verifique la autenticidad de este certificado en <b>' + esc(url.replace(/^https?:\/\//, '')) + '</b></div>' +
+      '</div></div>';
+  }
+</script>
+</body>
+</html>

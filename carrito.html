@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Carrito · Ismontmar Capacitaciones</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<main>
+  <div class="cabeza"><div class="wrap"><h1 id="titulo">Tu carrito</h1><p id="bajada">Revisa tus cursos antes de pagar.</p></div></div>
+  <div class="contenido"><div class="wrap" id="vista"></div></div>
+</main>
+<script src="js/datos.js"></script>
+<script src="js/app.js"></script>
+<script>
+  var tipoComprador = 'persona';
+
+  /* ---------- paso 1: carrito ---------- */
+  function pasoCarro() {
+    var c = Carro.get(), v = $('#vista');
+    if (!c.length) { v.innerHTML = '<div class="caja vacio"><p>Tu carrito está vacío.</p><a href="index.html#cursos" class="btn" style="margin-top:1rem">Ver cursos</a></div>'; return; }
+    v.innerHTML = '<div class="dos-col"><div class="caja"><div id="items"></div></div>' +
+      '<aside class="lateral"><div class="caja"><h3>Resumen</h3><div id="resumen"></div>' +
+      '<button class="btn ancho" id="seguir" style="margin-top:1.2rem">Continuar →</button>' +
+      '<a href="index.html#cursos" class="btn linea ancho" style="margin-top:.6rem">Seguir comprando</a></div></aside></div>';
+    pintarItems();
+    $('#seguir').onclick = pasoDatos;
+  }
+  function pintarItems() {
+    var c = Carro.get();
+    $('#items').innerHTML = c.map(function (x, i) {
+      var k = curso(x.id);
+      return '<div class="item"><div class="mini">' + (k.foto ? '<img src="' + k.foto + '" alt="">' : '<div class="sin-foto"><span>IM</span></div>') + '</div>' +
+        '<div class="det"><b>' + esc(k.nombre) + '</b><span>' + clp(k.precio) + ' por persona · ' + k.horas + ' h</span></div>' +
+        '<input type="number" min="1" value="' + x.cant + '" data-i="' + i + '" aria-label="Cantidad">' +
+        '<div class="pr">' + clp(k.precio * x.cant) + '</div>' +
+        '<button class="quitar" data-i="' + i + '" aria-label="Quitar">×</button></div>';
+    }).join('');
+    $$('#items input').forEach(function (inp) { inp.onchange = function () { var c = Carro.get(); c[inp.dataset.i].cant = Math.max(1, +inp.value || 1); Carro.set(c); pintarItems(); }; });
+    $$('#items .quitar').forEach(function (b) { b.onclick = function () { var c = Carro.get(); c.splice(b.dataset.i, 1); Carro.set(c); pasoCarro(); }; });
+    $('#resumen').innerHTML = resumen();
+  }
+  function resumen() {
+    return Carro.get().map(function (x) { var k = curso(x.id); return '<div class="lin"><span>' + esc(k.nombre) + ' ×' + x.cant + '</span><b>' + clp(k.precio * x.cant) + '</b></div>'; }).join('') +
+      '<div class="total"><span>Total</span><b>' + clp(Carro.total()) + '</b></div>';
+  }
+
+  /* ---------- paso 2: datos ---------- */
+  function pasoDatos() {
+    scrollTo(0, 0);
+    $('#titulo').textContent = 'Tus datos';
+    $('#bajada').textContent = 'Con estos datos se crea el acceso a los cursos y se emite el certificado.';
+    var varios = Carro.get().some(function (x) { return x.cant > 1; });
+    if (varios) tipoComprador = 'empresa';
+    $('#vista').innerHTML = '<div class="dos-col"><form class="caja" id="f">' +
+      '<div class="pestanas"><button type="button" data-t="persona">Compro para mí</button><button type="button" data-t="empresa">Compro para trabajadores</button></div>' +
+      '<div id="campos"></div><p class="error" id="err"></p>' +
+      '<h3 style="margin-top:.6rem">Medio de pago</h3><p class="sub">El pago se procesa en la pasarela de pago contratada por Ismontmar.</p>' +
+      '<div class="medios"><label class="medio"><input type="radio" name="medio" value="Débito" checked>Débito</label><label class="medio"><input type="radio" name="medio" value="Crédito">Crédito</label><label class="medio"><input type="radio" name="medio" value="Transferencia">Transferencia</label></div>' +
+      '<button class="btn ancho" type="submit">Ir a pagar ' + clp(Carro.total()) + '</button></form>' +
+      '<aside class="lateral"><div class="caja"><h3>Resumen</h3>' + resumen() + '<button class="btn linea ancho" id="volver" style="margin-top:1rem">← Volver al carrito</button></div></aside></div>';
+    $('#volver').onclick = function () { $('#titulo').textContent = 'Tu carrito'; pasoCarro(); };
+    $$('.pestanas button').forEach(function (b) { b.onclick = function () { tipoComprador = b.dataset.t; campos(); }; });
+    campos();
+    $('#f').onsubmit = function (e) { e.preventDefault(); validar(); };
+  }
+  function campos() {
+    $$('.pestanas button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === tipoComprador); });
+    var h;
+    if (tipoComprador === 'persona') {
+      h = '<div class="campo"><label for="nom">Nombre completo</label><input id="nom" required autocomplete="name"></div>' +
+        '<div class="fila2"><div class="campo"><label for="rut">RUT</label><input id="rut" required placeholder="12.345.678-9"></div>' +
+        '<div class="campo"><label for="tel">Teléfono</label><input id="tel" type="tel" placeholder="+56 9"></div></div>' +
+        '<div class="campo"><label for="mail">Correo</label><input id="mail" type="email" required autocomplete="email"><p class="ayuda">Aquí te llega tu acceso y tu certificado.</p></div>';
+    } else {
+      h = '<div class="fila2"><div class="campo"><label for="emp">Empresa</label><input id="emp" required placeholder="Razón social"></div>' +
+        '<div class="campo"><label for="erut">RUT empresa</label><input id="erut" required placeholder="76.543.210-K"></div></div>' +
+        '<div class="campo"><label for="mail">Correo de contacto</label><input id="mail" type="email" required><p class="ayuda">Aquí llega el acceso de empresa y los avisos de vencimiento.</p></div>' +
+        Carro.get().map(function (x, i) {
+          var k = curso(x.id);
+          return '<div class="campo"><label for="p' + i + '">Participantes de «' + esc(k.nombre) + '» (' + x.cant + ')</label>' +
+            '<textarea id="p' + i + '" rows="' + Math.min(6, x.cant + 1) + '" required placeholder="Una persona por línea:&#10;Nombre Apellido, 12.345.678-9"></textarea></div>';
+        }).join('');
+    }
+    $('#campos').innerHTML = h;
+  }
+
+  function validar() {
+    var err = $('#err'), compra = { tipo: tipoComprador, medio: $('input[name=medio]:checked').value, correo: $('#mail').value.trim(), personas: [] };
+    if (tipoComprador === 'persona') {
+      if (normRut($('#rut').value).length < 8) { err.textContent = 'Revisa el RUT.'; return; }
+      compra.nombre = $('#nom').value.trim();
+      Carro.get().forEach(function (x) { compra.personas.push({ curso: x.id, nombre: compra.nombre, rut: fmtRut($('#rut').value) }); });
+    } else {
+      compra.nombre = $('#emp').value.trim(); compra.rut = fmtRut($('#erut').value);
+      var c = Carro.get();
+      for (var i = 0; i < c.length; i++) {
+        var lineas = $('#p' + i).value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+        if (lineas.length !== c[i].cant) { err.textContent = 'En «' + curso(c[i].id).nombre + '» escribiste ' + lineas.length + ' persona(s) y compraste ' + c[i].cant + '.'; return; }
+        for (var j = 0; j < lineas.length; j++) {
+          var partes = lineas[j].split(','), rut = partes.pop(), nom = partes.join(',').trim();
+          if (!nom || normRut(rut).length < 8) { err.textContent = 'Revisa la línea «' + lineas[j] + '»: debe ser Nombre, RUT.'; return; }
+          compra.personas.push({ curso: c[i].id, nombre: nom, rut: fmtRut(rut) });
+        }
+      }
+    }
+    err.textContent = '';
+    pasoPago(compra);
+  }
+
+  /* ---------- paso 3: pasarela (simulada) ---------- */
+  function pasoPago(compra) {
+    scrollTo(0, 0);
+    $('#titulo').textContent = 'Pago';
+    $('#bajada').textContent = 'Simulación de la pasarela de pago. En el sitio real aquí se abre la pasarela contratada por Ismontmar.';
+    $('#vista').innerHTML = '<div class="pasarela"><div class="cab"><span>Pasarela de pago</span><span>' + clp(Carro.total()) + '</span></div><div class="cue">' +
+      '<p class="sub" style="color:var(--gris);font-size:.88rem">Comercio: Ismontmar Capacitaciones SpA<br>Medio: ' + compra.medio + '</p>' +
+      '<div class="alerta am">Esto es una simulación: no ingreses datos reales de tarjeta.</div>' +
+      '<button class="btn verde ancho" id="pagar">Aprobar pago de prueba</button>' +
+      '<button class="btn linea ancho" id="anular" style="margin-top:.6rem">Anular</button></div></div>';
+    $('#anular').onclick = pasoDatos;
+    $('#pagar').onclick = function () {
+      $('.pasarela .cue').innerHTML = '<div class="centro"><div class="spin"></div><p>Procesando el pago…</p></div>';
+      setTimeout(function () { confirmar(compra); }, 1400);
+    };
+  }
+
+  /* ---------- paso 4: confirmación ---------- */
+  function confirmar(compra) {
+    var d = DB.leer(), detalle = Carro.get().map(function (x) { return curso(x.id).nombre + ' ×' + x.cant; }).join(', ');
+    var empId = '';
+    if (compra.tipo === 'empresa') {
+      var e = null;
+      d.empresas.forEach(function (x) { if (normRut(x.rut) === normRut(compra.rut)) e = x; });
+      if (!e) {
+        e = { id: 'emp' + (d.empresas.length + 1) + Date.now() % 1000, nombre: compra.nombre, rut: compra.rut, usuario: compra.nombre.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'empresa', contacto: '', correo: compra.correo };
+        d.empresas.push(e);
+      }
+      empId = e.id; compra.usuario = e.usuario;
+    }
+    compra.personas.forEach(function (p) {
+      if (!alumno(d, p.rut)) d.alumnos.push({ rut: p.rut, nombre: p.nombre, correo: compra.tipo === 'persona' ? compra.correo : '', empresa: empId });
+      d.inscripciones.push({ id: 'i' + Date.now() + Math.floor(Math.random() * 1000), rut: p.rut, curso: p.curso, inicio: 0, vista: 0, intentos: 0, nota: null, estado: 'en curso', folio: '' });
+      d.avisos.unshift({ dia: 0, para: p.nombre, tipo: 'Bienvenida', texto: 'Acceso al curso ' + curso(p.curso).nombre });
+    });
+    d.venta++;
+    d.ventas.unshift({ id: 'V-' + d.venta, dia: 0, comprador: compra.nombre, detalle: detalle, total: Carro.total(), medio: compra.medio });
+    DB.guardar(d);
+    Carro.set([]); scrollTo(0, 0);
+
+    var acceso;
+    if (compra.tipo === 'persona') {
+      var r = compra.personas[0].rut;
+      Sesion.set({ tipo: 'alumno', rut: r });
+      acceso = '<div class="credencial"><b>Tu acceso</b><br>Usuario: tu RUT (' + esc(r) + ')<br>Clave: te llega por correo a ' + esc(compra.correo) + '<br><small>(En la maqueta ya quedaste con la sesión iniciada.)</small></div>' +
+        '<a href="alumno.html" class="btn ancho">Empezar mi curso →</a>';
+    } else {
+      Sesion.set({ tipo: 'empresa', id: empId });
+      acceso = '<div class="credencial"><b>Acceso de empresa</b><br>Usuario: ' + esc(compra.usuario) + '<br>Cada trabajador recibe su propio acceso para estudiar y rendir.<br><small>(En la maqueta ya quedaste con la sesión de empresa iniciada.)</small></div>' +
+        '<a href="empresa.html" class="btn ancho">Ver a mis trabajadores →</a>';
+    }
+    refrescarCuenta();
+    $('#titulo').textContent = '¡Pago confirmado!';
+    $('#bajada').textContent = 'Comprobante ' + 'V-' + d.venta + ' · ' + clp(d.ventas[0].total);
+    $('#vista').innerHTML = '<div class="caja centro" style="max-width:520px;margin:0 auto"><div class="tick">✓</div><h3>Compra lista</h3>' +
+      '<p class="sub">' + esc(detalle) + '</p>' + acceso + '</div>';
+  }
+
+  pasoCarro();
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel empresa · Ismontmar Capacitaciones</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<main>
+  <div class="cabeza"><div class="wrap saludo">
+    <div><h1 id="nombre">Panel empresa</h1><p id="rut"></p></div>
+    <button class="btn linea claro" onclick="Sesion.salir()">Cerrar sesión</button>
+  </div></div>
+  <div class="contenido"><div class="wrap">
+    <div class="stats" id="stats"></div>
+    <div id="alertas"></div>
+    <div class="barra-herr">
+      <input id="buscar" type="search" placeholder="Buscar trabajador por nombre o RUT">
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button class="btn linea" id="descargar">Descargar certificados aprobados</button>
+        <a class="btn" href="index.html#cursos">Inscribir más trabajadores</a>
+      </div>
+    </div>
+    <div class="tabla-wrap"><table>
+      <thead><tr><th>Trabajador</th><th>RUT</th><th>Curso</th><th>Avance</th><th>Plazo</th><th>Estado</th><th>Certificado</th></tr></thead>
+      <tbody id="filas"></tbody>
+    </table></div>
+    <p class="nota-tecnica">La empresa recibe un aviso por correo 7 días antes de que venza el plazo de cada trabajador que no ha terminado.</p>
+  </div></div>
+</main>
+<script src="js/datos.js"></script>
+<script src="js/app.js"></script>
+<script>
+  var s = Sesion.exigir('empresa');
+  if (s) {
+    var d = DB.leer(), e = empresa(d, s.id);
+    if (!e) Sesion.salir();
+    $('#nombre').textContent = e.nombre;
+    $('#rut').textContent = 'RUT ' + e.rut + ' · Usuario ' + e.usuario;
+
+    var trab = d.alumnos.filter(function (a) { return a.empresa === e.id; });
+    var filas = [];
+    trab.forEach(function (a) {
+      d.inscripciones.forEach(function (i) { if (normRut(i.rut) === normRut(a.rut)) filas.push({ a: a, i: i, c: curso(i.curso) }); });
+    });
+    var aprob = filas.filter(function (f) { return f.i.estado === 'aprobado'; });
+    var porVencer = filas.filter(function (f) { var q = diasRestantes(f.i); return f.i.estado !== 'aprobado' && q >= 0 && q <= 7; });
+    $('#stats').innerHTML =
+      '<div class="stat"><div class="k">Trabajadores</div><div class="v">' + trab.length + '</div></div>' +
+      '<div class="stat"><div class="k">Cursos inscritos</div><div class="v">' + filas.length + '</div></div>' +
+      '<div class="stat"><div class="k">Certificados</div><div class="v">' + aprob.length + '</div></div>' +
+      '<div class="stat"><div class="k">Por vencer</div><div class="v rojo">' + porVencer.length + '</div></div>';
+    $('#alertas').innerHTML = porVencer.map(function (f) {
+      return '<div class="alerta am">⏰ ' + esc(f.a.nombre) + ' tiene hasta el ' + fecha(vence(f.i)) + ' para terminar «' + esc(f.c.nombre) + '» (lleva ' + Math.round(100 * f.i.vista / f.c.lecciones.length) + '%).</div>';
+    }).join('');
+
+    function pintar() {
+      var q = $('#buscar').value.toLowerCase().trim();
+      var lista = filas.filter(function (f) { return !q || f.a.nombre.toLowerCase().indexOf(q) >= 0 || normRut(f.a.rut).indexOf(normRut(q)) >= 0; });
+      $('#filas').innerHTML = lista.length ? lista.map(function (f) {
+        var quedan = diasRestantes(f.i), estado;
+        if (f.i.estado === 'aprobado') estado = '<span class="chip ok">Aprobado ' + nota(f.i.nota) + '</span>';
+        else if (f.i.estado === 'reprobado') estado = '<span class="chip mal">Reprobado</span>';
+        else if (quedan < 0) estado = '<span class="chip mal">Vencido</span>';
+        else estado = '<span class="chip prog">En curso</span>';
+        return '<tr><td><b>' + esc(f.a.nombre) + '</b></td><td>' + f.a.rut + '</td><td>' + esc(f.c.nombre) + '</td>' +
+          '<td>' + (f.i.estado === 'aprobado' ? 100 : Math.round(100 * Math.min(f.i.vista, f.c.lecciones.length) / f.c.lecciones.length)) + '%</td>' +
+          '<td>' + (f.i.estado === 'aprobado' ? '—' : fecha(vence(f.i))) + '</td><td>' + estado + '</td>' +
+          '<td>' + (f.i.folio ? '<a class="btn chico" href="certificado.html?folio=' + f.i.folio + '">' + f.i.folio + '</a>' : '<span style="color:var(--gris)">—</span>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="vacio-tabla">Sin resultados.</td></tr>';
+    }
+    $('#buscar').oninput = pintar;
+    $('#descargar').onclick = function () {
+      avisar(aprob.length ? 'En el sitio real se descarga un ZIP con los ' + aprob.length + ' certificados en PDF.' : 'Todavía no hay certificados aprobados.');
+    };
+    pintar();
+  }
+</script>
+</body>
+</html>

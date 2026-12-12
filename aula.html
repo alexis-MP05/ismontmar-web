@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Aula · Ismontmar Capacitaciones</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<main>
+  <div class="cabeza"><div class="wrap">
+    <p class="migas"><a href="alumno.html">Mis cursos</a> / <span id="m"></span></p>
+    <h1 id="nombre"></h1>
+    <div class="meta" id="meta"></div>
+  </div></div>
+  <div class="contenido"><div class="wrap" id="vista"></div></div>
+</main>
+<script src="js/datos.js"></script>
+<script src="js/app.js"></script>
+<script>
+  var s = Sesion.exigir('alumno'), d, ins, c, actual = 0, reloj = null;
+
+  function cargar() {
+    d = DB.leer(); ins = null;
+    d.inscripciones.forEach(function (x) { if (x.id === param('i') && normRut(x.rut) === normRut(s.rut)) ins = x; });
+    if (!ins) { location.href = 'alumno.html'; return false; }
+    c = curso(ins.curso); return true;
+  }
+  function guardarIns() { DB.guardar(d); }
+
+  function cabecera() {
+    $('#m').textContent = $('#nombre').textContent = c.nombre;
+    $('#meta').innerHTML = '<span>' + Math.min(ins.vista, c.lecciones.length) + ' de ' + c.lecciones.length + ' lecciones</span>' +
+      '<span>Plazo hasta el ' + fecha(vence(ins)) + '</span><span>Intentos: ' + ins.intentos + ' de ' + EVALUACION.intentos + '</span>';
+  }
+
+  /* ---------- lecciones ---------- */
+  function aula() {
+    clearInterval(reloj); cabecera();
+    if (diasRestantes(ins) < 0 && ins.estado !== 'aprobado') {
+      $('#vista').innerHTML = '<div class="alerta ro">El plazo de este curso venció el ' + fecha(vence(ins)) + '. Escríbele a Ismontmar para pedir una extensión.</div>'; return;
+    }
+    var l = c.lecciones[actual], hecha = actual < ins.vista, todas = ins.vista >= c.lecciones.length;
+    var cuerpo = l.tipo === 'Video'
+      ? '<div class="video"' + (c.foto ? ' style="background-image:url(' + c.foto + ')"' : '') + '><button class="play" id="play" aria-label="Reproducir">▶</button><div class="prog"><i id="prog"></i></div></div>'
+      : '<div class="lectura"><p>Lectura de ejemplo para «' + esc(l.t) + '». En el sitio real aquí va el texto o el documento que entregue Ismontmar para esta lección.</p>' +
+        '<p>El alumno lee el contenido y marca la lección como terminada para avanzar a la siguiente.</p>' +
+        '<button class="btn" id="leida"' + (hecha ? ' disabled' : '') + '>' + (hecha ? '✓ Lección terminada' : 'Marcar como leída') + '</button></div>';
+
+    var prueba;
+    if (ins.estado === 'aprobado') prueba = '<div class="alerta ve">✓ Aprobaste con nota ' + nota(ins.nota) + '.</div><a class="btn verde ancho" href="certificado.html?folio=' + ins.folio + '">Ver mi certificado</a>';
+    else if (ins.intentos >= EVALUACION.intentos) prueba = '<div class="alerta ro">Usaste tus ' + EVALUACION.intentos + ' intentos. Escríbele a Ismontmar.</div>';
+    else if (!todas) prueba = '<p class="sub">Se habilita al terminar las ' + c.lecciones.length + ' lecciones.</p><button class="btn ancho" disabled>Rendir evaluación</button>';
+    else prueba = '<p class="sub">' + EVALUACION.preguntas + ' preguntas · ' + EVALUACION.minutos + ' minutos · aprueba con 4,0. Te quedan ' + (EVALUACION.intentos - ins.intentos) + ' intento(s).</p><button class="btn ancho" id="rendir">Rendir evaluación</button>';
+
+    $('#vista').innerHTML = '<div class="dos-col"><div>' +
+      '<div class="visor"><div class="vcab"><div><small style="color:var(--gris);font-weight:600">Lección ' + (actual + 1) + ' de ' + c.lecciones.length + '</small><h3>' + esc(l.t) + '</h3></div><span class="tipo">' + l.tipo + ' · ' + l.min + ' min</span></div>' + cuerpo + '</div>' +
+      '<div class="caja"><h3>Material de estudio</h3><p class="sub">Para descargar y estudiar sin conexión.</p>' +
+      c.material.map(function (m) { return '<button class="mat"><span class="pdf">PDF</span><b>' + esc(m) + '</b></button>'; }).join('') + '</div>' +
+      '</div><aside class="lateral"><div class="caja" style="margin-bottom:16px"><h3>Lecciones</h3><div class="lecciones" style="margin-top:.8rem">' +
+      c.lecciones.map(function (x, i) {
+        return '<button class="lec' + (i < ins.vista ? ' hecha' : '') + (i === actual ? ' activa' : '') + '" data-i="' + i + '"' + (i > ins.vista ? ' disabled style="opacity:.5;cursor:not-allowed"' : '') + '>' +
+          '<span class="num">' + (i < ins.vista ? '✓' : i + 1) + '</span><span><b>' + esc(x.t) + '</b><small>' + x.tipo + ' · ' + x.min + ' min</small></span></button>';
+      }).join('') + '</div></div>' +
+      '<div class="caja caja-acento"><h3>Evaluación final</h3>' + prueba + '</div></aside></div>';
+
+    $$('.lec').forEach(function (b) { b.onclick = function () { if (!b.disabled) { actual = +b.dataset.i; aula(); } }; });
+    $$('.mat').forEach(function (b) { b.onclick = function () { avisar('En el sitio real se descarga el PDF de Ismontmar.'); }; });
+    if ($('#leida')) $('#leida').onclick = terminar;
+    if ($('#play')) $('#play').onclick = function () {
+      var b = this, p = 0; b.disabled = true; b.textContent = '❚❚';
+      var t = setInterval(function () { p += 4; $('#prog').style.width = p + '%'; if (p >= 100) { clearInterval(t); terminar(); } }, 60);
+    };
+    if ($('#rendir')) $('#rendir').onclick = prueba_;
+  }
+  function terminar() {
+    if (actual >= ins.vista) { ins.vista = actual + 1; guardarIns(); }
+    if (actual < c.lecciones.length - 1) actual++;
+    avisar(ins.vista >= c.lecciones.length ? '¡Terminaste las lecciones! Ya puedes rendir la evaluación.' : 'Lección terminada');
+    aula();
+  }
+
+  /* ---------- evaluación ---------- */
+  function prueba_() {
+    var preg = mezclar(c.preguntas).slice(0, Math.min(EVALUACION.preguntas, c.preguntas.length)).map(function (q) {
+      var orden = mezclar(q.a.map(function (_, i) { return i; }));
+      return { p: q.p, a: orden.map(function (i) { return q.a[i]; }), c: orden.indexOf(q.c) };
+    });
+    ins.intentos++; guardarIns(); cabecera();
+    var fin = Date.now() + EVALUACION.minutos * 60000;
+    $('#vista').innerHTML = '<div style="max-width:780px;margin:0 auto"><div class="barra-herr"><div><b>Intento ' + ins.intentos + ' de ' + EVALUACION.intentos + '</b><br><small style="color:var(--gris)">Responde todas las preguntas y envía.</small></div><span class="reloj" id="reloj"></span></div>' +
+      '<form id="fp">' + preg.map(function (q, n) {
+        return '<div class="preg"><div class="np">Pregunta ' + (n + 1) + ' de ' + preg.length + '</div><h4>' + esc(q.p) + '</h4><div class="alts">' +
+          q.a.map(function (t, j) { return '<label class="alt"><input type="radio" name="q' + n + '" value="' + j + '">' + esc(t) + '</label>'; }).join('') + '</div></div>';
+      }).join('') + '<p class="error" id="err"></p><button class="btn ancho" type="submit">Enviar evaluación</button></form></div>';
+    function tic() {
+      var r = Math.max(0, fin - Date.now()), m = Math.floor(r / 60000), sg = Math.floor(r % 60000 / 1000);
+      $('#reloj').textContent = m + ':' + String(sg).padStart(2, '0'); $('#reloj').classList.toggle('poco', r < 120000);
+      if (r <= 0) { clearInterval(reloj); corregir(preg, true); }
+    }
+    tic(); reloj = setInterval(tic, 1000);
+    $('#fp').onsubmit = function (e) {
+      e.preventDefault();
+      var falta = preg.some(function (_, n) { return !$('input[name=q' + n + ']:checked'); });
+      if (falta) { $('#err').textContent = 'Te falta responder alguna pregunta.'; return; }
+      corregir(preg, false);
+    };
+    window.scrollTo(0, 0);
+  }
+  function corregir(preg, porTiempo) {
+    clearInterval(reloj);
+    var buenas = 0;
+    preg.forEach(function (q, n) {
+      var m = $('input[name=q' + n + ']:checked'), ok = m && +m.value === q.c;
+      if (ok) buenas++;
+      if (m) m.closest('.alt').classList.add(ok ? 'bien' : 'mal');
+    });
+    $$('#fp input').forEach(function (i) { i.disabled = true; });
+    $('#fp button[type=submit]').remove();
+    var n = calcularNota(buenas, preg.length, EVALUACION.exigencia), aprobo = n >= 4;
+    ins.nota = Math.max(ins.nota || 0, n);
+    var a = alumno(d, ins.rut), html;
+    if (aprobo) {
+      ins.estado = 'aprobado'; ins.folio = nuevoFolio(d); ins.aprobado = 0;
+      d.avisos.unshift({ dia: 0, para: a.nombre, tipo: 'Certificado', texto: 'Certificado ' + ins.folio + ' emitido (' + c.nombre + ')' });
+      html = '<div class="nota-box"><div class="n">' + nota(n) + '</div><h3>¡Aprobaste!</h3><p>' + buenas + ' de ' + preg.length + ' respuestas correctas. Tu certificado ya está listo con el folio <b>' + ins.folio + '</b>.</p>' +
+        '<a class="btn verde" href="certificado.html?folio=' + ins.folio + '">Ver y descargar mi certificado</a></div>';
+    } else {
+      if (ins.intentos >= EVALUACION.intentos) ins.estado = 'reprobado';
+      var quedan = EVALUACION.intentos - ins.intentos;
+      html = '<div class="nota-box rep"><div class="n">' + nota(n) + '</div><h3>' + (porTiempo ? 'Se acabó el tiempo' : 'No alcanzaste la nota mínima') + '</h3><p>' + buenas + ' de ' + preg.length + ' correctas. ' +
+        (quedan > 0 ? 'Te queda ' + quedan + ' intento. Repasa las lecciones antes de volver a rendir.' : 'No te quedan intentos: Ismontmar te contactará.') + '</p>' +
+        '<button class="btn" id="volver">Volver al curso</button></div>';
+    }
+    guardarIns(); cabecera();
+    var box = document.createElement('div'); box.innerHTML = html; $('#fp').parentNode.insertBefore(box, $('#fp'));
+    if ($('#volver')) $('#volver').onclick = function () { actual = 0; aula(); };
+    window.scrollTo(0, 0);
+  }
+
+  if (s && cargar()) { actual = Math.min(ins.vista, c.lecciones.length - 1); aula(); }
+</script>
+</body>
+</html>

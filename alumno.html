@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mis cursos · Ismontmar Capacitaciones</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<main>
+  <div class="cabeza"><div class="wrap saludo">
+    <div><h1 id="hola">Mis cursos</h1><p id="rut"></p></div>
+    <button class="btn linea claro" onclick="Sesion.salir()">Cerrar sesión</button>
+  </div></div>
+  <div class="contenido angosto"><div class="wrap">
+    <div id="alertas"></div>
+    <div class="mis-cursos" id="lista"></div>
+    <p class="nota-tecnica" style="margin-top:1.5rem">¿Quieres otro curso? <a href="index.html#cursos">Ver el catálogo</a>.</p>
+  </div></div>
+</main>
+<script src="js/datos.js"></script>
+<script src="js/app.js"></script>
+<script>
+  var s = Sesion.exigir('alumno');
+  if (s) {
+    var d = DB.leer(), a = alumno(d, s.rut);
+    if (!a) Sesion.salir();
+    $('#hola').textContent = 'Hola, ' + a.nombre.split(' ')[0];
+    $('#rut').textContent = a.nombre + ' · RUT ' + a.rut + (a.empresa ? ' · ' + empresa(d, a.empresa).nombre : '');
+
+    var mias = d.inscripciones.filter(function (i) { return normRut(i.rut) === normRut(a.rut); });
+    var alertas = '';
+    $('#lista').innerHTML = mias.length ? mias.map(function (i) {
+      var c = curso(i.curso), quedan = diasRestantes(i), pct = Math.round(100 * Math.min(i.vista, c.lecciones.length) / c.lecciones.length);
+      var chip, accion;
+      if (i.estado === 'aprobado') {
+        chip = '<span class="chip ok">Aprobado · nota ' + nota(i.nota) + '</span>';
+        accion = '<a href="certificado.html?folio=' + i.folio + '" class="btn verde">Ver certificado</a>';
+      } else if (quedan < 0) {
+        chip = '<span class="chip mal">Plazo vencido</span>';
+        accion = '<a href="https://wa.me/' + CONTACTO.wa + '" class="btn linea">Pedir extensión</a>';
+      } else if (i.estado === 'reprobado') {
+        chip = '<span class="chip mal">Sin intentos</span>';
+        accion = '<a href="https://wa.me/' + CONTACTO.wa + '" class="btn linea">Contactar a Ismontmar</a>';
+      } else {
+        chip = '<span class="chip prog">En curso · quedan ' + quedan + ' días</span>';
+        accion = '<a href="aula.html?i=' + i.id + '" class="btn">' + (i.vista ? 'Continuar' : 'Empezar') + ' →</a>';
+        if (quedan <= 7) alertas += '<div class="alerta am">⏰ Tu plazo para «' + esc(c.nombre) + '» vence el ' + fecha(vence(i)) + '. Termina las lecciones y rinde la evaluación antes de esa fecha.</div>';
+      }
+      return '<div class="mi-curso"><div class="ft">' + (c.foto ? '<img src="' + c.foto + '" alt="">' : '<div class="sin-foto"><span>IM</span></div>') + '</div>' +
+        '<div><h3>' + esc(c.nombre) + '</h3>' + chip +
+        '<div class="barra"><i style="width:' + (i.estado === 'aprobado' ? 100 : pct) + '%"></i></div>' +
+        '<div class="pc">' + (i.estado === 'aprobado' ? 'Curso completado' : pct + '% de las lecciones · ' + i.intentos + ' de ' + EVALUACION.intentos + ' intentos usados') + '</div></div>' +
+        '<div class="accion">' + accion + '</div></div>';
+    }).join('') : '<div class="caja vacio">Todavía no tienes cursos. <a href="index.html#cursos">Ver cursos</a></div>';
+    $('#alertas').innerHTML = alertas;
+  }
+</script>
+</body>
+</html>

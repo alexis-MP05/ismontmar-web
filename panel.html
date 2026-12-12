@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel Ismontmar</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<main>
+  <div class="cabeza"><div class="wrap saludo">
+    <div><h1>Panel Ismontmar</h1><p>Alumnos, notas, ventas, certificados y avisos.</p></div>
+    <button class="btn linea claro" onclick="Sesion.salir()">Cerrar sesión</button>
+  </div></div>
+  <div class="contenido"><div class="wrap">
+    <div class="tabs" id="tabs">
+      <button data-t="resumen" class="on">Resumen</button>
+      <button data-t="alumnos">Alumnos y notas</button>
+      <button data-t="ventas">Ventas</button>
+      <button data-t="certificados">Certificados</button>
+      <button data-t="papel">Certificados en papel</button>
+      <button data-t="vencimientos">Vencimientos y avisos</button>
+      <button data-t="cotizaciones">Cotizaciones</button>
+      <button data-t="cursos">Cursos</button>
+    </div>
+    <div id="vista"></div>
+  </div></div>
+</main>
+<script src="js/datos.js"></script>
+<script src="js/app.js"></script>
+<script>
+  var s = Sesion.exigir('admin'), d;
+
+  function tabla(cab, filas, vacio) {
+    return '<div class="tabla-wrap"><table><thead><tr>' + cab.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (filas.length ? filas.join('') : '<tr><td colspan="' + cab.length + '" class="vacio-tabla">' + (vacio || 'Sin datos.') + '</td></tr>') + '</tbody></table></div>';
+  }
+  function chipEstado(i) {
+    var q = diasRestantes(i);
+    if (i.estado === 'aprobado') return '<span class="chip ok">Aprobado</span>';
+    if (i.estado === 'reprobado') return '<span class="chip mal">Reprobado</span>';
+    if (q < 0) return '<span class="chip mal">Vencido</span>';
+    if (q <= 7) return '<span class="chip prog">Vence en ' + q + ' d</span>';
+    return '<span class="chip gris">En curso</span>';
+  }
+  function porVencer() { return d.inscripciones.filter(function (i) { var q = diasRestantes(i); return i.estado === 'en curso' && q >= 0 && q <= 7; }); }
+  function buscador(id, ph) { return '<div class="barra-herr"><input id="' + id + '" type="search" placeholder="' + ph + '"></div>'; }
+
+  var VISTAS = {
+    resumen: function () {
+      var mes = d.ventas.filter(function (v) { return v.dia > -30; }).reduce(function (t, v) { return t + v.total; }, 0);
+      var certs = d.inscripciones.filter(function (i) { return i.folio; }).length;
+      var nuevas = d.cotizaciones.filter(function (c) { return c.estado === 'Nueva'; }).length;
+      return '<div class="stats">' +
+        '<div class="stat"><div class="k">Ventas últimos 30 días</div><div class="v">' + clp(mes) + '</div></div>' +
+        '<div class="stat"><div class="k">Alumnos</div><div class="v">' + d.alumnos.length + '</div></div>' +
+        '<div class="stat"><div class="k">Certificados emitidos</div><div class="v">' + certs + '</div></div>' +
+        '<div class="stat"><div class="k">Por vencer (7 días)</div><div class="v rojo">' + porVencer().length + '</div></div>' +
+        '<div class="stat"><div class="k">Cotizaciones nuevas</div><div class="v rojo">' + nuevas + '</div></div></div>' +
+        '<div class="dos-col"><div><h3 class="h-cond" style="font-size:1.4rem;margin-bottom:.8rem">Últimas ventas</h3>' +
+        tabla(['Fecha', 'Comprador', 'Total'], d.ventas.slice(0, 5).map(function (v) { return '<tr><td>' + fecha(v.dia) + '</td><td>' + esc(v.comprador) + '</td><td><b>' + clp(v.total) + '</b></td></tr>'; })) +
+        '</div><div><h3 class="h-cond" style="font-size:1.4rem;margin-bottom:.8rem">Últimos avisos enviados</h3>' +
+        tabla(['Para', 'Aviso'], d.avisos.slice(0, 5).map(function (a) { return '<tr><td>' + esc(a.para) + '</td><td>' + esc(a.tipo) + ': ' + esc(a.texto) + '</td></tr>'; }), 'Aún no hay avisos. Aparecen al comprar, aprobar o al acercarse un vencimiento.') +
+        '</div></div>';
+    },
+    alumnos: function () {
+      return buscador('q', 'Buscar por nombre, RUT o curso') + '<div id="t"></div>';
+    },
+    ventas: function () {
+      var total = d.ventas.reduce(function (t, v) { return t + v.total; }, 0);
+      return '<div class="barra-herr"><b>Total registrado: ' + clp(total) + '</b><button class="btn linea" onclick="avisar(\'En el sitio real se descarga el Excel de ventas.\')">Exportar a Excel</button></div>' +
+        tabla(['N°', 'Fecha', 'Comprador', 'Detalle', 'Medio', 'Total'], d.ventas.map(function (v) {
+          return '<tr><td>' + v.id + '</td><td>' + fecha(v.dia) + '</td><td>' + esc(v.comprador) + '</td><td>' + esc(v.detalle) + '</td><td>' + v.medio + '</td><td><b>' + clp(v.total) + '</b></td></tr>';
+        }));
+    },
+    certificados: function () {
+      var f = d.inscripciones.filter(function (i) { return i.folio; }).map(function (i) {
+        var a = alumno(d, i.rut), c = curso(i.curso);
+        return '<tr><td><b>' + i.folio + '</b></td><td>' + esc(a.nombre) + '</td><td>' + a.rut + '</td><td>' + esc(c.nombre) + '</td><td>' + nota(i.nota) + '</td>' +
+          '<td><a class="btn chico" href="certificado.html?folio=' + i.folio + '">Ver</a></td></tr>';
+      });
+      return '<p class="intro" style="margin-bottom:1rem">Certificados digitales emitidos automáticamente al aprobar. Todos se pueden verificar públicamente con su folio.</p>' +
+        tabla(['Folio', 'Alumno', 'RUT', 'Curso', 'Nota', ''], f);
+    },
+    papel: function () {
+      return '<div class="alerta ve">Estos son los certificados emitidos en papel antes de la plataforma. Ismontmar los mantiene en una <b>planilla de Google</b>: lo que se agrega ahí aparece aquí y en la verificación pública.</div>' +
+        '<div class="barra-herr"><input id="qp" type="search" placeholder="Buscar por folio, nombre o RUT"><button class="btn linea" onclick="avisar(\'En el sitio real abre la planilla de Google de Ismontmar.\')">Abrir planilla</button></div><div id="tp"></div>';
+    },
+    vencimientos: function () {
+      var pv = porVencer();
+      return '<p class="intro" style="margin-bottom:1rem">El sistema avisa por correo <b>al alumno y a Ismontmar</b> (y a la empresa, si corresponde) 7 días antes de que venza el plazo de un curso sin terminar.</p>' +
+        '<div class="barra-herr"><b>' + pv.length + ' inscripción(es) por vencer</b><button class="btn" id="enviar"' + (pv.length ? '' : ' disabled') + '>Enviar avisos ahora</button></div>' +
+        tabla(['Alumno', 'Curso', 'Vence', 'Avance', 'Empresa'], pv.map(function (i) {
+          var a = alumno(d, i.rut), c = curso(i.curso), e = a.empresa ? empresa(d, a.empresa) : null;
+          return '<tr><td>' + esc(a.nombre) + '</td><td>' + esc(c.nombre) + '</td><td>' + fecha(vence(i)) + '</td><td>' + Math.round(100 * i.vista / c.lecciones.length) + '%</td><td>' + (e ? esc(e.nombre) : '—') + '</td></tr>';
+        }), 'No hay cursos por vencer esta semana.') +
+        '<h3 class="h-cond" style="font-size:1.4rem;margin:1.8rem 0 .8rem">Registro de avisos enviados</h3>' +
+        tabla(['Fecha', 'Para', 'Tipo', 'Detalle'], d.avisos.map(function (a) { return '<tr><td>' + fecha(a.dia) + '</td><td>' + esc(a.para) + '</td><td>' + esc(a.tipo) + '</td><td>' + esc(a.texto) + '</td></tr>'; }), 'Sin avisos todavía.');
+    },
+    cotizaciones: function () {
+      return tabla(['Fecha', 'Contacto', 'Empresa', 'Curso', 'Personas', 'Estado', ''], d.cotizaciones.map(function (c, n) {
+        return '<tr><td>' + fecha(c.dia) + '</td><td>' + esc(c.nombre) + '<br><small>' + esc(c.correo) + '</small></td><td>' + esc(c.empresa) + '</td><td>' + esc(c.curso) + '</td><td>' + c.cantidad + '</td>' +
+          '<td><span class="chip ' + (c.estado === 'Nueva' ? 'prog' : 'ok') + '">' + c.estado + '</span></td>' +
+          '<td>' + (c.estado === 'Nueva' ? '<button class="btn chico" data-n="' + n + '">Marcar respondida</button>' : '') + '</td></tr>';
+      }), 'Sin solicitudes.');
+    },
+    cursos: function () {
+      return '<p class="intro" style="margin-bottom:1rem">La carga de cursos la hace SpecStudio (hasta 15 cursos). El plan mensual incluye un curso nuevo al mes.</p>' +
+        tabla(['Curso', 'Horas', 'Precio', 'Plazo', 'Lecciones', 'Banco de preguntas', 'Inscritos'], CURSOS.map(function (c) {
+          var n = d.inscripciones.filter(function (i) { return i.curso === c.id; }).length;
+          return '<tr><td><a href="curso.html?id=' + c.id + '"><b>' + esc(c.nombre) + '</b></a></td><td>' + c.horas + '</td><td>' + clp(c.precio) + '</td><td>' + c.plazoDias + ' días</td><td>' + c.lecciones.length + '</td><td>' + c.preguntas.length + '</td><td>' + n + '</td></tr>';
+        }));
+    }
+  };
+
+  function filasAlumnos(q) {
+    var f = [];
+    d.inscripciones.forEach(function (i) {
+      var a = alumno(d, i.rut), c = curso(i.curso), e = a.empresa ? empresa(d, a.empresa) : null;
+      var txt = (a.nombre + ' ' + a.rut + ' ' + c.nombre + ' ' + (e ? e.nombre : '')).toLowerCase();
+      if (q && txt.indexOf(q) < 0 && normRut(a.rut).indexOf(normRut(q)) < 0) return;
+      f.push('<tr><td><b>' + esc(a.nombre) + '</b><br><small>' + a.rut + '</small></td><td>' + (e ? esc(e.nombre) : 'Particular') + '</td><td>' + esc(c.nombre) + '</td>' +
+        '<td>' + fecha(i.inicio) + '</td><td>' + Math.round(100 * Math.min(i.vista, c.lecciones.length) / c.lecciones.length) + '%</td><td>' + i.intentos + '/' + EVALUACION.intentos + '</td><td><b>' + nota(i.nota) + '</b></td><td>' + chipEstado(i) + '</td></tr>');
+    });
+    $('#t').innerHTML = tabla(['Alumno', 'Empresa', 'Curso', 'Inicio', 'Avance', 'Intentos', 'Nota', 'Estado'], f, 'Sin resultados.');
+  }
+  function filasPapel(q) {
+    var f = d.papel.filter(function (p) { return !q || (p.folio + ' ' + p.nombre + ' ' + p.rut).toLowerCase().indexOf(q) >= 0; }).map(function (p) {
+      return '<tr><td><b>' + p.folio + '</b></td><td>' + esc(p.nombre) + '</td><td>' + p.rut + '</td><td>' + esc(p.curso) + '</td><td>' + fecha(p.fecha) + '</td></tr>';
+    });
+    $('#tp').innerHTML = tabla(['Folio', 'Nombre', 'RUT', 'Curso', 'Fecha'], f, 'Sin resultados.');
+  }
+
+  function mostrar(t) {
+    d = DB.leer();
+    $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    $('#vista').innerHTML = VISTAS[t]();
+    if (t === 'alumnos') { filasAlumnos(''); $('#q').oninput = function () { filasAlumnos(this.value.toLowerCase().trim()); }; }
+    if (t === 'papel') { filasPapel(''); $('#qp').oninput = function () { filasPapel(this.value.toLowerCase().trim()); }; }
+    if (t === 'vencimientos' && $('#enviar')) $('#enviar').onclick = function () {
+      porVencer().forEach(function (i) {
+        var a = alumno(d, i.rut), c = curso(i.curso);
+        d.avisos.unshift({ dia: 0, para: a.nombre + ' + Ismontmar', tipo: 'Vencimiento', texto: c.nombre + ' vence el ' + fecha(vence(i)) });
+      });
+      DB.guardar(d); avisar('Avisos enviados'); mostrar('vencimientos');
+    };
+    if (t === 'cotizaciones') $$('#vista [data-n]').forEach(function (b) {
+      b.onclick = function () { d.cotizaciones[b.dataset.n].estado = 'Respondida'; DB.guardar(d); mostrar('cotizaciones'); };
+    });
+  }
+  if (s) {
+    $$('#tabs button').forEach(function (b) { b.onclick = function () { mostrar(b.dataset.t); }; });
+    mostrar('resumen');
+  }
+</script>
+</body>
+</html>

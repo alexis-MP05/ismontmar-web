@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Verificar certificado · Ismontmar Capacitaciones</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<main>
+  <section class="fondo-navy" style="min-height:70vh">
+    <div class="wrap verif-grid">
+      <div>
+        <p class="eyebrow">Verificación pública</p>
+        <h2>Verifica un certificado</h2>
+        <p class="intro">Ingresa el folio que aparece en el certificado. Sirve para certificados digitales y para los certificados en papel que Ismontmar emitió antes de la plataforma.</p>
+        <p style="color:#9aa4b2;font-size:.86rem">Folios de ejemplo para probar: <b style="color:#fff">IM-2026-0147</b> (digital) · <b style="color:#fff">IM-2025-0031</b> (papel)</p>
+      </div>
+      <form class="verif-box" id="f">
+        <label for="folio">Folio del certificado</label>
+        <input id="folio" type="text" placeholder="IM-2026-0147" maxlength="16" autocomplete="off" required>
+        <button class="btn amar ancho" type="submit">Verificar certificado</button>
+        <div class="resultado" id="res"></div>
+      </form>
+    </div>
+  </section>
+</main>
+<script src="js/datos.js"></script>
+<script src="js/app.js"></script>
+<script>
+  function verificar(folio) {
+    var r = buscarFolio(folio), box = $('#res');
+    box.className = 'resultado on ' + (r ? 'ok' : 'no');
+    box.innerHTML = r
+      ? '<div class="tit">✓ Certificado válido</div>' +
+        '<div class="fila"><span>Participante</span><span>' + esc(r.nombre) + '</span></div>' +
+        '<div class="fila"><span>RUT</span><span>' + esc(r.rut) + '</span></div>' +
+        '<div class="fila"><span>Curso</span><span>' + esc(r.curso) + '</span></div>' +
+        (r.nota != null ? '<div class="fila"><span>Calificación</span><span>' + nota(r.nota) + '</span></div>' : '') +
+        '<div class="fila"><span>Fecha</span><span>' + r.fecha + '</span></div>' +
+        '<div class="fila"><span>Tipo</span><span>' + r.tipo + '</span></div>'
+      : '<div class="tit">✕ No encontramos ese folio</div><p style="font-size:.86rem;color:#d4dae2">Revisa que esté bien escrito. Si el problema sigue, escribe a ' + CONTACTO.correo + '.</p>';
+  }
+  $('#f').onsubmit = function (e) { e.preventDefault(); verificar($('#folio').value); };
+  if (param('folio')) { $('#folio').value = param('folio'); verificar(param('folio')); }
+</script>
+</body>
+</html>
